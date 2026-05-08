@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.IO;
+using Microsoft.SqlServer.Server;
 
 public class MainManager : MonoBehaviour
 {
@@ -11,10 +13,15 @@ public class MainManager : MonoBehaviour
     public Rigidbody Ball;
 
     public Text ScoreText;
+    public Text BestScoreTXT;
     public GameObject GameOverText;
     
     private bool m_Started = false;
     private int m_Points;
+
+    // highest
+    private int bestScore;
+    private string bestPlayer;
     
     private bool m_GameOver = false;
 
@@ -36,6 +43,11 @@ public class MainManager : MonoBehaviour
                 brick.onDestroyed.AddListener(AddPoint);
             }
         }
+
+        // grab name
+        //Debug.Log(MenuManager.Instance.PlayerName);
+        LoadHighestPlayer();
+        BestScoreTXT.text = $"Best Score : {bestPlayer} : {bestScore}";
     }
 
     private void Update()
@@ -72,5 +84,49 @@ public class MainManager : MonoBehaviour
     {
         m_GameOver = true;
         GameOverText.SetActive(true);
+        if(m_Points > bestScore)
+        {
+            setNewRecord();
+        }
+    }
+
+    [System.Serializable]
+    class SaveData // what to save
+    {
+        public string highestPlayer;
+        public int highestScore;
+    }
+
+    public void setNewRecord()
+    {
+        bestScore = m_Points;
+        bestPlayer = MenuManager.Instance.PlayerName;
+        BestScoreTXT.text = $"Best Score : {bestPlayer} : {bestScore}";
+
+        SavePlayer();        
+    }
+
+    public void SavePlayer()
+    {
+        SaveData data = new SaveData();
+        data.highestPlayer = bestPlayer;
+        data.highestScore = bestScore;
+
+        string json = JsonUtility.ToJson(data);
+    
+        File.WriteAllText(Application.persistentDataPath + "/savefile.json", json);
+    }
+
+    public void LoadHighestPlayer()
+    {
+        string path = Application.persistentDataPath + "/savefile.json";
+        if (File.Exists(path))
+        {
+            string json = File.ReadAllText(path);
+            SaveData data = JsonUtility.FromJson<SaveData>(json);
+
+            bestPlayer = data.highestPlayer;
+            bestScore = data.highestScore;
+        }
     }
 }
